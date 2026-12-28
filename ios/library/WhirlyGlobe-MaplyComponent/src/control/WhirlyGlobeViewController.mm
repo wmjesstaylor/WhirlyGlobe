@@ -183,6 +183,9 @@ private:
 // Tear down layers and layer thread
 - (void) clear
 {
+    // Take our recognizers off the host app's view before their delegates go.
+    self.gestureContainerView = nil;
+
     [super clear];
     
     globeView = nil;
@@ -428,6 +431,41 @@ private:
 }
 
 
+// Pan, pinch and rotate go on gestureContainerView when there is one. Moving a
+// recognizer keeps its target, delegate and failure requirements.
+- (void)attachGesturesToContainer
+{
+    UIView *host = self.gestureContainerView ?: wrapView;
+    UIView *callouts = self.annotationContainerView;
+    panDelegate.calloutContainerView = callouts;
+    pinchDelegate.calloutContainerView = callouts;
+    rotateDelegate.calloutContainerView = callouts;
+
+    UIGestureRecognizer __strong *panRec = panDelegate.gestureRecognizer;
+    UIGestureRecognizer __strong *pinchRec = pinchDelegate.gestureRecognizer;
+    UIGestureRecognizer __strong *rotRec = rotateDelegate.gestureRecognizer;
+    for (int ii=0;ii<3;ii++)
+    {
+        UIGestureRecognizer *rec = (ii == 0) ? panRec : (ii == 1) ? pinchRec : rotRec;
+        if (!rec || rec.view == host)
+            continue;
+        [rec.view removeGestureRecognizer:rec];
+        [host addGestureRecognizer:rec];
+    }
+}
+
+- (void)setGestureContainerView:(UIView *)gestureContainerView
+{
+    _gestureContainerView = gestureContainerView;
+    [self attachGesturesToContainer];
+}
+
+- (void)setAnnotationContainerView:(UIView *)annotationContainerView
+{
+    [super setAnnotationContainerView:annotationContainerView];
+    [self attachGesturesToContainer];
+}
+
 - (void)setPanGesture:(bool)enabled
 {
     panDelegate.gestureRecognizer.enabled = enabled;
@@ -458,11 +496,12 @@ private:
             gr = pinchDelegate.gestureRecognizer;
 
             [twoFingerTapDelegate.gestureRecognizer requireGestureRecognizerToFail:gr];
+            [self attachGesturesToContainer];
         }
     } else {
         if (pinchDelegate)
         {
-            [wrapView removeGestureRecognizer:gr];
+            [gr.view removeGestureRecognizer:gr];
             pinchDelegate = nil;
             tiltDelegate.pinchDelegate = nil;
         }
@@ -485,15 +524,13 @@ private:
             rotateDelegate.rotateAroundCenter = true;
             pinchDelegate.rotateDelegate = rotateDelegate;
             [tapDelegate.gestureRecognizer requireGestureRecognizerToFail:rotateDelegate.gestureRecognizer];
+            [self attachGesturesToContainer];
         }
     } else {
         if (rotateDelegate)
         {
-            UIRotationGestureRecognizer *rotRecog = nil;
-            for (UIGestureRecognizer *recog in wrapView.gestureRecognizers)
-                if ([recog isKindOfClass:[UIRotationGestureRecognizer class]])
-                    rotRecog = (UIRotationGestureRecognizer *)recog;
-            [wrapView removeGestureRecognizer:rotRecog];
+            UIGestureRecognizer __strong *rotRecog = rotateDelegate.gestureRecognizer;
+            [rotRecog.view removeGestureRecognizer:rotRecog];
             rotateDelegate = nil;
             pinchDelegate.rotateDelegate = nil;
             pinchDelegate.doRotation = false;

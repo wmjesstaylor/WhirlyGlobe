@@ -22,6 +22,7 @@
 #import "private/GlobeRotateDelegate_private.h"
 #import "gestures/GlobeTiltDelegate.h"
 #import "ViewWrapper.h"
+#import "private/GlobeGestureHost_private.h"
 #import "IntersectionManager.h"
 
 using namespace Eigen;
@@ -75,8 +76,19 @@ using namespace WhirlyGlobe;
     UIPinchGestureRecognizer *pinchRecog = [[UIPinchGestureRecognizer alloc] initWithTarget:pinchDelegate action:@selector(pinchGesture:)];
     pinchRecog.delegate = pinchDelegate;
     pinchDelegate.gestureRecognizer = pinchRecog;
+    pinchDelegate.wrapView = (UIView<WhirlyKitViewWrapper> *)view;
 	[view addGestureRecognizer:pinchRecog];
 	return pinchDelegate;
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch
+{
+    return WGGestureShouldReceiveTouch(gestureRecognizer, touch, self.wrapView, self.calloutContainerView);
+}
+
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer
+{
+    return WGGestureShouldBegin(gestureRecognizer, self.wrapView, self.calloutContainerView);
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer
@@ -119,8 +131,10 @@ using namespace WhirlyGlobe;
 {
 	UIPinchGestureRecognizer *pinch = sender;
 	UIGestureRecognizerState theState = pinch.state;
-    UIView<WhirlyKitViewWrapper> *wrapView = (UIView<WhirlyKitViewWrapper> *)pinch.view;
+    UIView<WhirlyKitViewWrapper> *wrapView = self.wrapView;
     SceneRenderer *sceneRender = wrapView.renderer;
+    if (!sceneRender)
+        return;     // globe torn down
 
     if (theState == UIGestureRecognizerStateCancelled)
     {

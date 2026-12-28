@@ -21,7 +21,16 @@
 #import "WhirlyGlobe_iOS.h"
 
 // The pan delegate handles panning and rotates the globe accordingly
+@protocol WhirlyKitViewWrapper;
+
 @interface WhirlyGlobePanDelegate ()
+
+/// The globe's own view. The recognizer may be attached to an ancestor of it
+/// (gestureContainerView), so handlers use this rather than recognizer.view.
+@property (nonatomic,weak) UIView<WhirlyKitViewWrapper> *wrapView;
+
+/// View holding callouts outside the globe view; its touches count as ours.
+@property (nonatomic,weak) UIView *calloutContainerView;
 
 + (WhirlyGlobePanDelegate *)panDelegateForView:(UIView *)view globeView:(WhirlyGlobe::GlobeView_iOSRef)globeView useCustomPanRecognizer:(bool)useCustomPanRecognizer;
 

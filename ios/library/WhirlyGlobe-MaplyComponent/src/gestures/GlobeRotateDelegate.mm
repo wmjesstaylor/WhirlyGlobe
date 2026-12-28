@@ -22,6 +22,7 @@
 #import "SceneRenderer.h"
 #import "IntersectionManager.h"
 #import "ViewWrapper.h"
+#import "private/GlobeGestureHost_private.h"
 
 using namespace Eigen;
 using namespace WhirlyKit;
@@ -62,7 +63,18 @@ using namespace WhirlyGlobe;
     rotateRecog.delegate = rotateDelegate;
 	[view addGestureRecognizer:rotateRecog];
     rotateDelegate.gestureRecognizer = rotateRecog;
+    rotateDelegate.wrapView = (UIView<WhirlyKitViewWrapper> *)view;
 	return rotateDelegate;
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch
+{
+    return WGGestureShouldReceiveTouch(gestureRecognizer, touch, self.wrapView, self.calloutContainerView);
+}
+
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer
+{
+    return WGGestureShouldBegin(gestureRecognizer, self.wrapView, self.calloutContainerView);
 }
 
 // We'll let other gestures run
@@ -122,8 +134,10 @@ using namespace WhirlyGlobe;
 - (void)rotateGesture:(id)sender
 {
 	UIRotationGestureRecognizer *rotate = sender;
-    UIView<WhirlyKitViewWrapper> *wrapView = (UIView<WhirlyKitViewWrapper> *)rotate.view;
+    UIView<WhirlyKitViewWrapper> *wrapView = self.wrapView;
     SceneRenderer *sceneRender = wrapView.renderer;
+    if (!sceneRender)
+        return;     // globe torn down
     auto frameSizeScaled = sceneRender->getFramebufferSizeScaled();
     
     // Turn off rotation if we fall below two fingers

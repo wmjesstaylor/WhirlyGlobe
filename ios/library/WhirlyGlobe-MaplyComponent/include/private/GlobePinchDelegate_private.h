@@ -20,10 +20,19 @@
 #import "GlobeView_iOS.h"
 #import "GlobeAnimateHeight.h"
 
+@protocol WhirlyKitViewWrapper;
+
 @interface WhirlyGlobePinchDelegate ()
 
 // If set, we calculate the tilt every time we update
 @property (nonatomic) WhirlyGlobe::TiltCalculatorRef tiltDelegate;
+
+/// The globe's own view. The recognizer may be attached to an ancestor of it
+/// (gestureContainerView), so handlers use this rather than recognizer.view.
+@property (nonatomic,weak) UIView<WhirlyKitViewWrapper> *wrapView;
+
+/// View holding callouts outside the globe view; its touches count as ours.
+@property (nonatomic,weak) UIView *calloutContainerView;
 
 + (WhirlyGlobePinchDelegate *)pinchDelegateForView:(UIView *)view
                                          globeView:(WhirlyGlobe::GlobeView_iOSRef)globeView;

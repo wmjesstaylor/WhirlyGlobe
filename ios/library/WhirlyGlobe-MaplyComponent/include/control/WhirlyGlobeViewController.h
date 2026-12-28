@@ -261,6 +261,18 @@
  */
 @property(nonatomic,assign) bool panGesture;
 
+/**
+    Optional ancestor of this controller's view to attach the pan, pinch and
+    rotate recognizers to, instead of the globe view.
+
+    Needed when annotationContainerView is outside the globe view: a recognizer
+    only sees fingers that land inside its own view, so a pinch with a finger on
+    a callout would otherwise never start. Only fingers on the globe view or
+    in annotationContainerView are accepted; other views are left alone.
+    Set to nil before discarding the controller.
+  */
+@property (nonatomic, weak) UIView * __nullable gestureContainerView;
+
 /** 
     Turn the pinch (zoom) gesture recognizer on and off
     

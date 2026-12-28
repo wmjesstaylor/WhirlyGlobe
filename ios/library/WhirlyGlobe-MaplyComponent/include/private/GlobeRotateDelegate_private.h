@@ -33,7 +33,16 @@ typedef enum {RotNone,RotFree} RotationType;
 
 }
 
+@protocol WhirlyKitViewWrapper;
+
 @interface WhirlyGlobeRotateDelegate ()
+
+/// The globe's own view. The recognizer may be attached to an ancestor of it
+/// (gestureContainerView), so handlers use this rather than recognizer.view.
+@property (nonatomic,weak) UIView<WhirlyKitViewWrapper> *wrapView;
+
+/// View holding callouts outside the globe view; its touches count as ours.
+@property (nonatomic,weak) UIView *calloutContainerView;
 
 /// Create a rotation gesture and a delegate and write them up to the given UIView
 + (WhirlyGlobeRotateDelegate *)rotateDelegateForView:(UIView *)view

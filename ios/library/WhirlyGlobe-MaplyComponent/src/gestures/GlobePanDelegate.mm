@@ -22,6 +22,7 @@
 #import "GlobePanDelegate.h"
 #import "GlobePanDelegate_private.h"
 #import "ViewWrapper.h"
+#import "private/GlobeGestureHost_private.h"
 
 using namespace Eigen;
 using namespace WhirlyKit;
@@ -113,8 +114,19 @@ typedef enum {PanNone,PanFree,PanSuspended} PanningType;
 #endif
     panRecog.delegate = panDelegate;
     panDelegate.gestureRecognizer = panRecog;
+    panDelegate.wrapView = (UIView<WhirlyKitViewWrapper> *)view;
 	[view addGestureRecognizer:panRecog];
 	return panDelegate;
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch
+{
+    return WGGestureShouldReceiveTouch(gestureRecognizer, touch, self.wrapView, self.calloutContainerView);
+}
+
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer
+{
+    return WGGestureShouldBegin(gestureRecognizer, self.wrapView, self.calloutContainerView);
 }
 
 // We'll let other gestures run
@@ -194,8 +206,10 @@ static const float MomentumAnimLen = 1.0;
 - (void)panAction:(id)sender
 {
 	UIPanGestureRecognizer *pan = sender;
-    UIView<WhirlyKitViewWrapper> *wrapView = (UIView<WhirlyKitViewWrapper> *)pan.view;
+    UIView<WhirlyKitViewWrapper> *wrapView = self.wrapView;
     SceneRenderer *sceneRender = wrapView.renderer;
+    if (!sceneRender)
+        return;     // globe torn down
 
     if (pan.state == UIGestureRecognizerStateCancelled)
     {
